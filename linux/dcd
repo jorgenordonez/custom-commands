@@ -1,0 +1,29 @@
+#!/usr/bin/bash
+
+function usage() {
+    BINNAME=$(basename $0)
+    echo "Usage: $BINNAME <container-id|container-name>"
+}
+
+function get_details() {
+    CONTAINER_ID=$(docker inspect -f '{{.ID}}' $1)
+    CONTAINER_NAME=$(docker inspect -f '{{.Name}}' $1)
+    HOSTNAME=$(docker inspect -f '{{.Config.Hostname}}' $1)
+    NETWORKS=$(docker inspect $1 | jq -r '.[0].NetworkSettings.Networks | if length == 0 then "NaN" else keys | join(",") end')
+
+    echo -e "\033[01mNAME:\033[0m $CONTAINER_NAME\n\033[01mID:\033[0m $CONTAINER_ID\n\033[01mHOSTNAME:\033[0m $HOSTNAME\n\033[01mNEWTORKS:\033[0m $NETWORKS\n\n"
+}
+
+getopts ":h" opt
+
+if [ $opt = "h" ]; then
+    usage
+fi
+
+if [ 2 -eq $# ]; then
+    get_details $1
+fi
+
+for ci in $(docker container ls -q); do
+    get_details $ci
+done
